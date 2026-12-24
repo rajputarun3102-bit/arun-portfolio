@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}SkillVerse | Certificates{% endblock %}
+{% block content %}
+<main class="game-container" style="grid-template-columns:1fr;">
+    <section class="world" style="max-width:1000px;margin:0 auto;width:100%;padding:20px;">
+        <div class="world-title">
+            <h1>📜 Course Certificates</h1>
+            <p>Complete all lessons in a skill to earn your certificate</p>
+        </div>
+
+        {% if completed_skills %}
+        <div class="certificates-grid">
+            {% for skill in completed_skills %}
+            <div class="certificate-card">
+                <div class="cert-border">
+                    <div class="cert-icon">{{ skill.icon }}</div>
+                    <h2>Certificate of Completion</h2>
+                    <h3>{{ skill.name }}</h3>
+                    <p>Awarded to <strong>{{ user.username }}</strong></p>
+                    <p>Level {{ user.level }} Adventurer</p>
+                    <div class="cert-seal">🛡️</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="activity">
+            <p>📜 Complete all lessons in a skill to earn a certificate!</p>
+            <p>You need to finish every lesson in a skill path. Check your progress in the Skills section.</p>
+            <a href="{{ url_for('skills') }}"><button class="btn-primary">Browse Skills</button></a>
+        </div>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

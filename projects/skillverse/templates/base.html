@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SkillVerse{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}">
+    <script src="{{ url_for('static', filename='sounds.js') }}"></script>
+    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <nav class="navbar">
+        <div class="logo">
+            🛡️ <span>SKILLVERSE</span>
+        </div>
+        <div class="nav-links">
+            <a href="{{ url_for('adventure') }}" class="{% if request.endpoint == 'adventure' %}active{% endif %}">🗺️ Adventure</a>
+            <a href="{{ url_for('leaderboard') }}" class="{% if request.endpoint == 'leaderboard' %}active{% endif %}">🏆 Leaderboard</a>
+            <a href="{{ url_for('shop') }}" class="{% if request.endpoint == 'shop' %}active{% endif %}">🛒 Shop</a>
+        </div>
+        <div class="player-mini">
+            <span>❤️ <span id="nav-hero-hp">{{ current_user.health }}</span>/{{ current_user.max_hp }}</span>
+            <span>🧪 <span id="nav-hero-potions">{{ current_user.potions }}</span></span>
+            <span>🪙 <span id="nav-hero-coins">{{ current_user.coins }}</span></span>
+            <span>💎 <span id="nav-hero-gems">{{ current_user.gems }}</span></span>
+            <button id="sound-toggle" class="sound-btn" onclick="SoundEngine.toggle()" title="Toggle Sound">🔊</button>
+            <span>{{ current_user.avatar }} {{ current_user.username }}</span>
+            <a href="{{ url_for('logout') }}" style="color:#ff6b6b;text-decoration:none;">Logout</a>
+        </div>
+    </nav>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-messages">
+        {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}SkillVerse | Interactive Python Tutorial Chamber{% endblock %}
+{% block content %}
+<style>
+.tutorial-page{min-height:calc(100vh - 20px);padding:28px;background:
+radial-gradient(circle at 12% 10%,rgba(112,69,198,.18),transparent 32%),
+radial-gradient(circle at 88% 75%,rgba(65,210,170,.10),transparent 30%),#060b14;color:#eef4ff}
+.tutorial-shell{max-width:1400px;margin:auto}
+.tutorial-top{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px}
+.back-link{color:#aebbd0;text-decoration:none}.back-link:hover{color:#fff}
+.tutorial-brand{font-weight:900;letter-spacing:2px;color:#e9c85d}.tutorial-stage{color:#8493a9;font-size:13px}
+.chamber-hero{border:1px solid #26364d;border-radius:24px;padding:28px;
+background:linear-gradient(135deg,rgba(15,26,45,.96),rgba(9,15,28,.92));
+box-shadow:0 25px 70px rgba(0,0,0,.35);position:relative;overflow:hidden}
+.chamber-hero:after{content:"";position:absolute;inset:auto -10% -65% 35%;height:250px;
+background:radial-gradient(circle,rgba(168,108,255,.16),transparent 65%);pointer-events:none}
+.kicker{font-size:11px;letter-spacing:2px;color:#65e6b0;font-weight:900}
+.chamber-hero h1{font-size:clamp(28px,4vw,48px);margin:8px 0 8px}
+.chamber-hero p{max-width:850px;color:#b8c6d9;line-height:1.7;margin:0}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}
+.flow-card{border:1px solid #293a53;background:rgba(7,13,23,.75);border-radius:14px;padding:14px}
+.flow-card span{font-size:11px;color:#7f90aa;font-weight:800}.flow-card b{display:block;margin-top:5px}
+.chamber-grid{display:grid;grid-template-columns:1.05fr 1.35fr .9fr;gap:18px;margin-top:18px}
+.panel{border:1px solid #26364d;border-radius:18px;background:#0b1422;padding:20px;box-shadow:0 12px 35px rgba(0,0,0,.2)}
+.panel-title{font-size:11px;letter-spacing:1.5px;color:#e9c85d;font-weight:900;margin-bottom:15px}
+.lesson-card{padding:15px;border:1px solid #26364d;border-radius:13px;margin-bottom:11px;background:#0a111d}
+.lesson-card:last-child{margin-bottom:0}.lesson-card h3{margin:0 0 7px;font-size:15px}
+.lesson-card p{color:#aebbd0;font-size:13px;line-height:1.55;margin:0 0 9px}
+.code-mini{background:#050a10;border:1px solid #202e43;border-radius:9px;padding:10px;
+white-space:pre-wrap;color:#9ff3cf;font:12px/1.5 Consolas,monospace}
+.editor-wrap{background:#050a10;border:1px solid #31435e;border-radius:14px;overflow:hidden}
+.editor-head{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;
+background:#0d1726;border-bottom:1px solid #26364d;color:#9cacbf;font-size:12px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#65e6b0;display:inline-block;margin-right:6px}
+#tutorialCode{width:100%;min-height:330px;resize:vertical;border:0;outline:0;background:#050a10;
+color:#e4edf8;padding:18px;font:14px/1.65 Consolas,monospace;tab-size:4}
+.editor-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.chamber-btn{border:1px solid #344761;background:#172238;color:#dce7f5;border-radius:10px;padding:11px 15px;
+font-weight:800;cursor:pointer}.chamber-btn:hover{border-color:#a86cff;transform:translateY(-1px)}
+.run-btn{background:linear-gradient(135deg,#7045c6,#a86cff);border:0;color:#fff}
+.battle-btn{display:block;width:100%;text-align:center;text-decoration:none;margin-top:14px;
+background:linear-gradient(135deg,#d3a33e,#f3d36b);color:#10151d;border:0}
+.output{margin-top:14px;border:1px solid #26364d;border-radius:12px;background:#060b13;min-height:100px;padding:13px}
+.output-label{font-size:10px;letter-spacing:1.4px;color:#7f90aa;font-weight:900;margin-bottom:7px}
+#tutorialOutput{white-space:pre-wrap;color:#d9e5f2;font:13px/1.6 Consolas,monospace}
+.success-text{color:#65e6b0!important}.error-text{color:#ff8d8d!important}
+.action-list{display:flex;flex-direction:column;gap:8px}.action-item{padding:10px;border-radius:10px;
+border:1px solid #26364d;background:#08111d;font-size:12px;color:#cbd7e7}
+.action-item b{color:#65e6b0}.empty{color:#7e8da3;font-size:13px;line-height:1.6}
+.simulator{height:185px;border:1px solid #26364d;border-radius:14px;background:
+linear-gradient(#0b1723 0 58%,#111b20 58% 100%);position:relative;overflow:hidden;margin-bottom:14px}
+.sim-grid{position:absolute;inset:58% 0 0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),
+linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:22px 22px}
+.hero-dot{position:absolute;left:12%;top:48%;font-size:30px;transform:translate(-50%,-50%);transition:transform .7s ease}
+.monster-dot{position:absolute;right:14%;top:48%;font-size:30px;transform:translate(50%,-50%);transition:transform .4s ease}
+.gate{position:absolute;left:50%;top:25%;transform:translateX(-50%);font-size:28px;opacity:.8}
+.sim-caption{position:absolute;left:12px;bottom:9px;font-size:10px;color:#8ea0b7;letter-spacing:1px}
+.bridge{margin-top:12px;padding:13px;border:1px solid rgba(101,230,176,.2);border-radius:12px;
+background:rgba(101,230,176,.05);color:#b8c8d9;font-size:13px;line-height:1.55}
+.bridge strong{color:#65e6b0}
+.complete{margin-top:18px;padding:20px;border:1px solid #3a4960;border-radius:18px;background:#0a1320;
+display:flex;align-items:center;justify-content:space-between;gap:18px}
+.complete h3{margin:0 0 5px}.complete p{color:#9eacbf;font-size:13px;margin:0}
+.enter{display:inline-flex;align-items:center;gap:10px;padding:13px 20px;border-radius:11px;
+background:linear-gradient(135deg,#d8ad43,#f5d36e);color:#10151d;font-weight:900;text-decoration:none;white-space:nowrap}
+.enter.disabled{opacity:.5;pointer-events:none;filter:grayscale(.4)}
+@media(max-width:1100px){.chamber-grid{grid-template-columns:1fr 1fr}.chamber-grid>.panel:last-child{grid-column:1/-1}}
+@media(max-width:760px){.tutorial-page{padding:16px}.tutorial-top{flex-wrap:wrap}.flow{grid-template-columns:1fr 1fr}.chamber-grid{grid-template-columns:1fr}.complete{flex-direction:column;align-items:stretch}.enter{justify-content:center}}
+</style>
+
+<main class="tutorial-page">
+<div class="tutorial-shell">
+  <div class="tutorial-top">
+    <a class="back-link" href="{{ url_for('adventure') }}">← Back to World Map</a>
+    <div class="tutorial-brand">SKILLVERSE · PYTHON ACADEMY</div>
+    <div class="tutorial-stage">CHAPTER {{ stage.chapter_id }} · STAGE {{ stage.stage_number }}</div>
+  </div>
+
+  <section class="chamber-hero">
+    <div class="kicker">INTERACTIVE PYTHON TUTORIAL CHAMBER</div>
+    <h1>{{ tutorial.title }}</h1>
+    <p>{{ tutorial.intro }}</p>
+    <div class="flow">
+      <div class="flow-card"><span>01 · LEARN</span><b>Understand the concept</b></div>
+      <div class="flow-card"><span>02 · WRITE</span><b>Experiment with Python</b></div>
+      <div class="flow-card"><span>03 · WATCH</span><b>See the result</b></div>
+      <div class="flow-card"><span>04 · BATTLE</span><b>Use it in the arena</b></div>
+    </div>
+  </section>
+
+  <div class="chamber-grid">
+    <section class="panel">
+      <div class="panel-title">PYTHON FUNDAMENTALS · {{ tutorial.concept }}</div>
+      {% for name, explanation, example in tutorial.learn %}
+      <article class="lesson-card">
+        <h3>{{ loop.index }}. {{ name }}</h3>
+        <p>{{ explanation }}</p>
+        <div class="code-mini">{{ example }}</div>
+      </article>
+      {% endfor %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">LIVE CODE CHAMBER · SAFE PYTHON SANDBOX</div>
+      <div class="editor-wrap">
+        <div class="editor-head"><span><i class="status-dot"></i>tutorial.py</span><span>3s sandbox limit</span></div>
+        <textarea id="tutorialCode" spellcheck="false">{{ tutorial.example }}</textarea>
+      </div>
+      <div class="editor-actions">
+        <button class="chamber-btn run-btn" id="runTutorial">▶ RUN PYTHON</button>
+        <button class="chamber-btn" id="resetTutorial">↺ RESET EXAMPLE</button>
+        <button class="chamber-btn" id="clearTutorial">CLEAR</button>
+      </div>
+      <div class="output">
+        <div class="output-label">PROGRAM OUTPUT / ERROR</div>
+        <div id="tutorialOutput">Run your code to see what Python actually does.</div>
+      </div>
+      <div class="bridge">
+        <strong>🎮 WHY THIS MATTERS</strong><br>
+        {{ tutorial.game }} In the battlefield, the same Python thinking becomes real game instructions.
+      </div>
+      <a id="enterBattle" class="enter battle-btn disabled"
+         href="{{ url_for('battle_arena', stage_id=stage.id, tutorial='complete') }}">⚔ ENTER BATTLEFIELD →</a>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-title">CODE → WORLD PREVIEW</div>
+      <div class="simulator">
+        <div class="sim-grid"></div>
+        <div class="gate">⌁</div>
+        <div id="heroDot" class="hero-dot">🧑‍🚀</div>
+        <div id="monsterDot" class="monster-dot">{{ stage.monster_avatar or '👾' }}</div>
+        <div class="sim-caption">TUTORIAL SIMULATION · NO BATTLE DAMAGE</div>
+      </div>
+      <div class="panel-title">WHAT YOUR CODE DID</div>
+      <div id="actions" class="action-list">
+        <div class="empty">Run code containing SkillVerse game commands to see the hero react here.</div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="complete">
+    <div>
+      <h3>🧠 Tutorial checkpoint</h3>
+      <p id="checkpoint">Run your Python successfully once. Then the battlefield gate will unlock.</p>
+    </div>
+    <span style="color:#65e6b0;font-weight:900">LEARN → EXPERIMENT → UNDERSTAND → BATTLE</span>
+  </div>
+</div>
+</main>
+
+<script>
+(function(){
+  const code = document.getElementById('tutorialCode');
+  const output = document.getElementById('tutorialOutput');
+  const run = document.getElementById('runTutorial');
+  const reset = document.getElementById('resetTutorial');
+  const clear = document.getElementById('clearTutorial');
+  const enter = document.getElementById('enterBattle');
+  const checkpoint = document.getElementById('checkpoint');
+  const actionsBox = document.getElementById('actions');
+  const hero = document.getElementById('heroDot');
+  const monster = document.getElementById('monsterDot');
+  const original = code.value;
+
+  function esc(s){
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+  }
+
+  function renderActions(actions){
+    if(!actions || !actions.length){
+      actionsBox.innerHTML='<div class="empty">No game action was called. Try a tutorial command such as <code>hero.move(...)</code> when the lesson reaches game control.</div>';
+      return;
+    }
+    actionsBox.innerHTML=actions.map((a,i)=>
+      '<div class="action-item"><b>#'+(i+1)+'</b> · Line '+esc(a.line || '?')+
+      '<br><strong>'+esc(a.label || a.type)+'</strong></div>'
+    ).join('');
+    let x=0;
+    actions.forEach(a=>{
+      if(a.type==='move'){
+        const d=String(a.direction||'forward');
+        x += d==='backward' ? -8 : d==='left' ? -5 : d==='right' ? 5 : 8;
+      }
+      if(a.type==='attack' || a.type==='ability') monster.style.transform='translate(50%,-50%) scale(.82)';
+    });
+    const clamped=Math.max(5,Math.min(82,12+x));
+    hero.style.transform='translate('+(clamped/12-1)*50+'%, -50%)';
+    setTimeout(()=>monster.style.transform='translate(50%,-50%) scale(1)',420);
+  }
+
+  async function runCode(){
+    run.disabled=true; run.textContent='⏳ RUNNING...';
+    output.className=''; output.textContent='Executing inside the SkillVerse tutorial sandbox...';
+    try{
+      const res=await fetch('{{ url_for("tutorial_run", stage_id=stage.id) }}',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({code:code.value})
+      });
+      const data=await res.json();
+      renderActions(data.actions||[]);
+      if(data.success){
+        const out=data.stdout || '✓ Python executed successfully. No printed output.';
+        output.className='success-text'; output.textContent=out;
+        checkpoint.textContent='✓ Tutorial code executed successfully. You can enter the battlefield and apply the concept.';
+        enter.classList.remove('disabled');
+      }else{
+        output.className='error-text';
+        output.textContent=data.stderr || data.error || 'Python execution failed.';
+        checkpoint.textContent='Fix the error and run the code again. Errors are part of learning.';
+      }
+    }catch(err){
+      output.className='error-text'; output.textContent='Connection error: '+err;
+      checkpoint.textContent='The chamber could not execute the code. Check that SkillVerse is running.';
+    }finally{
+      run.disabled=false; run.textContent='▶ RUN PYTHON';
+    }
+  }
+
+  run.addEventListener('click',runCode);
+  reset.addEventListener('click',()=>{code.value=original;output.className='';output.textContent='Example restored. Run it to see the result.';});
+  clear.addEventListener('click',()=>{code.value='';output.className='';output.textContent='Editor cleared. Write your own Python and run it.';});
+  code.addEventListener('keydown',e=>{
+    if(e.key==='Tab'){e.preventDefault();const a=code.selectionStart,b=code.selectionEnd;code.value=code.value.slice(0,a)+'    '+code.value.slice(b);code.selectionStart=code.selectionEnd=a+4;}
+    if(e.ctrlKey && e.key==='Enter'){e.preventDefault();runCode();}
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}SkillVerse | Hall of Heroes{% endblock %}
+{% block content %}
+<main class="adventure-world-container" style="max-width:850px;margin:0 auto;padding:25px 20px;">
+    <div class="section-title" style="text-align:center;margin-bottom:25px;">
+        <h1 style="color:#f5c451;font-size:32px;">🏆 Hall of Heroes</h1>
+        <p style="color:#cbd5e1;margin-top:6px;">Top adventurers ranked by coding quests completed and total XP</p>
+    </div>
+
+    <div class="leaderboard-table-card">
+        {% for entry in ranked %}
+        <div class="hero-rank-row {% if entry.is_current %}current-hero-row{% endif %} {% if loop.index <= 3 %}top-rank-{{ loop.index }}{% endif %}">
+            <div class="rank-pos">
+                {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}#{{ loop.index }}{% endif %}
+            </div>
+            <div class="rank-avatar">{{ entry.user.avatar }}</div>
+            <div class="rank-info">
+                <h3>{{ entry.user.username }} {% if entry.is_current %}<span class="you-badge">(You)</span>{% endif %}</h3>
+                <p>{{ entry.user.get_class_info().name }} • Level {{ entry.user.level }} • {{ entry.user.streak }} Day Streak</p>
+            </div>
+            <div class="rank-stats">
+                <div class="stat-col">
+                    <strong>{{ entry.stages_cleared }}</strong>
+                    <small>Quests Won</small>
+                </div>
+                <div class="stat-col">
+                    <strong style="color:#f5c451;">{{ entry.total_xp }}</strong>
+                    <small>Total XP</small>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</main>
+{% endblock %}

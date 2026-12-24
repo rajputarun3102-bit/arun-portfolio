@@ -1,0 +1,12 @@
+SKILLVERSE CINEMATIC STORY FLOW
+
+1. Open VS Code in this folder.
+2. pip install -r requirements.txt
+3. python app.py
+4. Open http://127.0.0.1:5000/login
+5. Login with your account. If already logged in, /login now sends you to the story sequence.
+
+FLOW:
+Login -> Character -> Full-screen village story -> Hero reveal -> Revenge oath -> World Map -> Python Forest -> Learn -> Solve -> Battle.
+
+If you want to demonstrate without login, use /mentor-demo.

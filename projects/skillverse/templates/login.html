@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkillVerse | Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}">
+</head>
+<body class="auth-page">
+    <div class="auth-ambient" aria-hidden="true"><i class="code-orb orb-a">print("hello")</i><i class="code-orb orb-b">0101</i><i class="code-orb orb-c">{ }</i><i class="ambient-ring"></i></div>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-logo">🛡️</div>
+            <h1>SKILLVERSE</h1>
+            <p class="auth-subtitle">Enter Python Academy</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('login') }}">
+                <div class="form-group">
+                    <label>👤 Username</label>
+                    <input type="text" name="username" placeholder="Enter your username" required>
+                </div>
+                <div class="form-group">
+                    <label>🔑 Password</label>
+                    <input type="password" name="password" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="btn-primary">⚔️ Continue to Academy</button>
+            </form>
+
+            <p class="auth-link">New learner? <a href="{{ url_for('signup') }}">Create Account</a></p>
+
+            <div class="demo-accounts">
+                <p>Demo accounts (password: password)</p>
+                <span>Arun • Priya • Rahul • Sneha • Vikram</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

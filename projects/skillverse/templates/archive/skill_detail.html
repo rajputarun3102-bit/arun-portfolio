@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}SkillVerse | {{ skill.name }}{% endblock %}
+{% block content %}
+<main class="game-container" style="grid-template-columns:1fr;">
+    <section class="world" style="max-width:1000px;margin:0 auto;width:100%;padding:20px;">
+        <div class="world-title">
+            <h1>{{ skill.icon }} {{ skill.name }}</h1>
+            <p>{{ skill.description }} — {{ completed_count }}/{{ total_lessons }} lessons completed</p>
+        </div>
+
+        <div class="skill-progress-bar" style="margin-bottom:30px;">
+            <div style="width:{{ (completed_count / total_lessons * 100) if total_lessons > 0 else 0 }}%"></div>
+        </div>
+
+        <h2 style="color:#f4c84a;margin-bottom:20px;">📖 Lessons</h2>
+        <div class="lessons-list">
+            {% for lesson in lessons %}
+            <div class="lesson-card {% if lesson_progress.get(lesson.id) %}completed{% endif %}">
+                <div class="lesson-number">{{ lesson.order }}</div>
+                <div class="lesson-info">
+                    <h3>{{ lesson.title }}</h3>
+                    <p>{{ lesson.xp_reward }} XP • {{ lesson.difficulty }}</p>
+                </div>
+                <div class="lesson-status">
+                    {% if lesson_progress.get(lesson.id) %}
+                        <span class="badge-done">✅ Done</span>
+                        <a href="{{ url_for('lesson_detail', slug=skill.slug, lesson_id=lesson.id) }}">
+                            <button class="btn-small">Review</button>
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('lesson_detail', slug=skill.slug, lesson_id=lesson.id) }}">
+                            <button class="btn-primary">Start</button>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if quizzes %}
+        <h2 style="color:#f4c84a;margin:30px 0 20px;">🧠 Quizzes</h2>
+        <div class="lessons-list">
+            {% for quiz in quizzes %}
+            <div class="lesson-card">
+                <div class="lesson-number">Q{{ loop.index }}</div>
+                <div class="lesson-info">
+                    <h3>{{ quiz.title }}</h3>
+                    <p>{{ quiz.xp_reward }} XP • {{ quiz.difficulty }} • {{ quiz.get_questions() | length }} questions</p>
+                </div>
+                <div class="lesson-status">
+                    <a href="{{ url_for('quiz_page', quiz_id=quiz.id) }}">
+                        <button class="btn-primary">Take Quiz</button>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div style="text-align:center;margin-top:30px;">
+            <a href="{{ url_for('skills') }}"><button class="btn-small">← Back to Skills</button></a>
+        </div>
+    </section>
+</main>
+{% endblock %}

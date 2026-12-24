@@ -1,0 +1,4 @@
+toml
+[plugins]
+# ... existing plugins
+kotlin-kapt = { id = "org.jetbrains.kotlin.kapt", version.ref = "kotlin" }

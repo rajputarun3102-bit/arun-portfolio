@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}SkillVerse | {{ quiz.title }}{% endblock %}
+{% block content %}
+<main class="game-container" style="grid-template-columns:1fr;">
+    <section class="world" style="max-width:800px;margin:0 auto;width:100%;padding:20px;">
+        <div class="world-title">
+            <h1>🧠 {{ quiz.title }}</h1>
+            <p>{{ skill.icon }} {{ skill.name }} — {{ quiz.xp_reward }} XP Reward • {{ questions|length }} Questions</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('submit_quiz', quiz_id=quiz.id) }}" class="quiz-form" id="quizForm">
+            {% for q in questions %}
+            <div class="quiz-question" data-question="{{ loop.index0 }}">
+                <h3>Question {{ loop.index }}: {{ q.question }}</h3>
+                <div class="quiz-options">
+                    {% set qindex = loop.index0 %}
+                    {% for option in q.options %}
+                    <label class="quiz-option" onclick="playSelectSound(this)">
+                        <input type="radio" name="question_{{ qindex }}" value="{{ loop.index0 }}" required>
+                        <span>{{ option }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+
+            <div style="text-align:center;margin-top:30px;">
+                <button type="submit" class="btn-primary" style="font-size:18px;padding:15px 40px;" onclick="SoundEngine.playClick()">Submit Quiz</button>
+            </div>
+        </form>
+
+        <div style="text-align:center;margin-top:20px;">
+            <a href="{{ url_for('skill_detail', slug=skill.slug) }}"><button class="btn-small">← Back to {{ skill.name }}</button></a>
+        </div>
+    </section>
+</main>
+
+<script>
+// Track which questions have been answered for sound feedback
+const answeredQuestions = new Set();
+
+function playSelectSound(label) {
+    const questionDiv = label.closest('.quiz-question');
+    const qIndex = questionDiv.dataset.question;
+
+    // Play a click sound for selection
+    SoundEngine.playClick();
+
+    // Visual feedback — highlight the selected option
+    questionDiv.querySelectorAll('.quiz-option').forEach(opt => opt.classList.remove('selected'));
+    label.classList.add('selected');
+}
+</script>
+{% endblock %}

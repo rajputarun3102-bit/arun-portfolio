@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}SkillVerse | Analytics{% endblock %}
+{% block content %}
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<main class="game-container" style="grid-template-columns:1fr;">
+    <section class="world" style="max-width:1200px;margin:0 auto;width:100%;padding:20px;">
+        <div class="world-title">
+            <h1>📊 Learning Analytics</h1>
+            <p>Track your progress with data-driven insights</p>
+        </div>
+
+        <div class="stats-overview">
+            <div class="stat-box">
+                <div class="stat-number">{{ user.total_quizzes_completed }}</div>
+                <div class="stat-label">Quizzes Taken</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number">{{ user.total_lessons_completed }}</div>
+                <div class="stat-label">Lessons Done</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number">Level {{ user.level }}</div>
+                <div class="stat-label">Current Level</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number">{{ user.streak }}</div>
+                <div class="stat-label">Day Streak</div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>📈 Quiz Scores Over Time</h3>
+                <div id="scoreChart"></div>
+            </div>
+            <div class="chart-card">
+                <h3>⭐ XP Earned Over Time</h3>
+                <div id="xpChart"></div>
+            </div>
+            <div class="chart-card">
+                <h3>🎯 Scores by Skill</h3>
+                <div id="skillChart"></div>
+            </div>
+            <div class="chart-card">
+                <h3>📊 Quiz Count by Skill</h3>
+                <div id="countChart"></div>
+            </div>
+        </div>
+
+        <h2 style="color:#f4c84a;margin:30px 0 15px;">📜 Quiz History</h2>
+        <div class="activity">
+            {% for r in quiz_results|reverse %}
+            <p>🧠 {{ r.completed_at.strftime('%b %d, %H:%M') }} — Score: {{ r.score }}% ({{ r.correct_answers }}/{{ r.total_questions }}) — +{{ r.xp_earned }} XP</p>
+            {% endfor %}
+            {% if not quiz_results %}
+            <p>No quizzes taken yet. Start learning!</p>
+            {% endif %}
+        </div>
+    </section>
+</main>
+
+<script>
+var dates = {{ dates|safe }};
+var scores = {{ scores|safe }};
+var xpOverTime = {{ xp_over_time|safe }};
+var skillNames = {{ skill_names|safe }};
+var skillAvgScores = {{ skill_avg_scores|safe }};
+var skillQuizCounts = {{ skill_quiz_counts|safe }};
+
+var darkLayout = {
+    paper_bgcolor: '#101a2d',
+    plot_bgcolor: '#101a2d',
+    font: { color: '#c9d2e3' },
+    xaxis: { gridcolor: '#26334b' },
+    yaxis: { gridcolor: '#26334b' }
+};
+
+if (dates.length > 0) {
+    Plotly.newPlot('scoreChart', [{
+        x: dates, y: scores, type: 'scatter', mode: 'lines+markers',
+        line: { color: '#a86cff', width: 3 }, marker: { size: 8 }
+    }], {...darkLayout, yaxis: {...darkLayout.yaxis, title: 'Score %'}}, {responsive: true});
+
+    Plotly.newPlot('xpChart', [{
+        x: dates, y: xpOverTime, type: 'scatter', mode: 'lines+markers',
+        line: { color: '#f5c451', width: 3 }, marker: { size: 8 },
+        fill: 'tozeroy', fillcolor: 'rgba(245,196,81,0.1)'
+    }], {...darkLayout, yaxis: {...darkLayout.yaxis, title: 'Cumulative XP'}}, {responsive: true});
+} else {
+    document.getElementById('scoreChart').innerHTML = '<p style="text-align:center;color:#aeb9ca;padding:40px;">No data yet. Complete some quizzes!</p>';
+    document.getElementById('xpChart').innerHTML = '<p style="text-align:center;color:#aeb9ca;padding:40px;">No data yet. Complete some quizzes!</p>';
+}
+
+if (skillNames.length > 0) {
+    Plotly.newPlot('skillChart', [{
+        x: skillNames, y: skillAvgScores, type: 'bar',
+        marker: { color: skillAvgScores.map(s => s >= 80 ? '#4ade80' : s >= 50 ? '#f5c451' : '#ff6b6b') }
+    }], {...darkLayout, yaxis: {...darkLayout.yaxis, title: 'Average Score %', range: [0, 100]}}, {responsive: true});
+
+    Plotly.newPlot('countChart', [{
+        x: skillNames, y: skillQuizCounts, type: 'bar',
+        marker: { color: '#a86cff' }
+    }], {...darkLayout, yaxis: {...darkLayout.yaxis, title: 'Quizzes Taken'}}, {responsive: true});
+} else {
+    document.getElementById('skillChart').innerHTML = '<p style="text-align:center;color:#aeb9ca;padding:40px;">No skill data yet.</p>';
+    document.getElementById('countChart').innerHTML = '<p style="text-align:center;color:#aeb9ca;padding:40px;">No skill data yet.</p>';
+}
+</script>
+{% endblock %}

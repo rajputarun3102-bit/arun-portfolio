@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}SkillVerse | Town Shop{% endblock %}
+{% block content %}
+<main class="adventure-world-container" style="max-width:1100px;margin:0 auto;padding:25px 20px;">
+    <div class="section-title" style="text-align:center;margin-bottom:25px;">
+        <h1 style="color:#f5c451;font-size:32px;">🛒 Town Adventurer Merchant</h1>
+        <p style="color:#cbd5e1;margin-top:6px;">Exchange your hard-earned gold coins and gems for combat potions and equipment</p>
+    </div>
+
+    <!-- Balance Pill Bar -->
+    <div class="shop-balance-banner">
+        <div class="bal-item">🪙 <strong>{{ user.coins }}</strong> Gold Coins</div>
+        <div class="bal-item">💎 <strong>{{ user.gems }}</strong> Gems</div>
+        <div class="bal-item">🧪 <strong>{{ user.potions }}</strong> Health Potions in Belt</div>
+    </div>
+
+    <!-- Shop Merchandise Grid -->
+    <div class="shop-goods-grid">
+        {% for item in items %}
+        <div class="merchant-item-card">
+            <div class="item-icon-circle">{{ item.icon }}</div>
+            <h3>{{ item.name }}</h3>
+            <p class="item-desc">{{ item.description }}</p>
+
+            <div class="item-bottom-bar">
+                <span class="item-price">
+                    {% if item.currency == 'coins' %}🪙{% else %}💎{% endif %}
+                    <strong>{{ item.price }}</strong>
+                </span>
+
+                {% set can_afford = (item.currency == 'coins' and user.coins >= item.price) or (item.currency == 'gems' and user.gems >= item.price) %}
+                <form method="POST" action="{{ url_for('buy_shop_item', item_id=item.id) }}">
+                    {% if can_afford %}
+                    <button type="submit" class="btn-buy" onclick="SoundEngine.playCoin()">
+                        Purchase
+                    </button>
+                    {% else %}
+                    <button type="button" class="btn-buy-disabled" disabled>
+                        Not Enough {% if item.currency == 'coins' %}Coins{% else %}Gems{% endif %}
+                    </button>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</main>
+{% endblock %}

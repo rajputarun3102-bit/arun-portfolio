@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}SkillVerse | Achievements{% endblock %}
+{% block content %}
+<main class="game-container" style="grid-template-columns:1fr;">
+    <section class="world" style="max-width:1000px;margin:0 auto;width:100%;padding:20px;">
+        <div class="world-title">
+            <h1>🏅 Achievements</h1>
+            <p>Collect badges by completing challenges</p>
+        </div>
+
+        <div class="achievements-grid">
+            {% for item in achievement_data %}
+            <div class="achievement-card {% if item.earned %}earned{% else %}locked{% endif %}">
+                <div class="ach-icon">{{ item.achievement.icon }}</div>
+                <h3>{{ item.achievement.name }}</h3>
+                <p>{{ item.achievement.description }}</p>
+                <div class="ach-rewards">
+                    <span>⭐ {{ item.achievement.xp_reward }} XP</span>
+                    <span>🪙 {{ item.achievement.coin_reward }} Coins</span>
+                </div>
+                {% if item.earned %}
+                    <div class="ach-earned">✅ Earned!</div>
+                {% else %}
+                    <div class="achievement-bar">
+                        <div style="width:{{ item.progress }}%"></div>
+                    </div>
+                    <small>{{ item.progress }}% progress</small>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+</main>
+
+<script>
+// Play achievement sound for each earned badge
+let earnedCount = 0;
+const earnedCards = document.querySelectorAll('.achievement-card.earned');
+earnedCards.forEach(function(card, i) {
+    card.addEventListener('mouseenter', function() {
+        setTimeout(function() { SoundEngine.playAchievement(); }, i * 100);
+    });
+});
+</script>
+{% endblock %}

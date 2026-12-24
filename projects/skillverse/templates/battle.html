@@ -1,0 +1,727 @@
+{% extends "base.html" %}
+{% block title %}SkillVerse | Battle: {{ stage.title }}{% endblock %}
+{% block content %}
+<main class="battle-arena-layout battle-chapter-{{ stage.chapter_id }}">
+    <!-- Animated Chapter Scene Background -->
+    <div class="battle-scene" aria-hidden="true">
+        <div class="scene-gradient"></div>
+        <div class="scene-particles" id="sceneParticles"></div>
+        <div class="scene-vignette"></div>
+    </div>
+
+    <!-- Top Stage Header -->
+    <div class="battle-top-bar">
+        <a href="{{ url_for('adventure') }}" class="btn-back">← Back to World Map</a>
+        <div class="stage-info-badge">
+            <span class="chapter-tag">{{ stage.chapter_icon }} Chapter {{ stage.chapter_id }}: {{ stage.chapter_name }}</span>
+            <h2>Stage {{ stage.stage_number }}: {{ stage.title }}</h2>
+        </div>
+        <div class="top-actions">
+            <button class="btn-potion-drink" id="potionBtn" onclick="drinkPotion()">
+                🧪 Drink Potion (<span id="potion-count">{{ user.potions }}</span>)
+            </button>
+            <button class="btn-hints" onclick="toggleHints()">💡 Hints</button>
+        </div>
+    </div>
+
+    <div class="battle-workspace">
+    <!-- PYTHON COMMAND CENTER: code is now the gameplay controller -->
+    <section class="python-command-center" id="pythonCommandCenter">
+        <div class="python-command-header">
+            <div>
+                <div class="python-kicker">PYTHON → GAME CONTROL SYSTEM</div>
+                <h2>Write Python. Watch the Hero Act.</h2>
+                <div id="pythonConceptBadge" class="python-concept-badge">Python concept loading...</div>
+                <p>Every important line of code should create a visible action in the 3D world.</p>
+            </div>
+            <div class="python-mode-badge">● LIVE CODE EXECUTION</div>
+        </div>
+
+        <div class="python-command-grid">
+            <div class="code-terminal-card python-editor-card">
+                <div class="terminal-header">
+                    <div class="terminal-dots">
+                        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+                        <span class="terminal-title">skillverse_mission.py</span>
+                    </div>
+                    <div class="terminal-tools">
+                        <button class="btn-tool" onclick="resetCode()">↺ Reset</button>
+                        <button class="btn-tool" onclick="openSpellbookModal()">📖 Python Guide</button>
+                    </div>
+                </div>
+                <div class="editor-wrapper">
+                    <textarea id="codeEditor" spellcheck="false" aria-label="Python mission editor">{{ initial_code }}</textarea>
+                </div>
+                <button class="btn-cast-spell" id="castBtn" onclick="castSpell()">
+                    <span id="castBtnIcon">▶</span> <span id="castBtnText">RUN PYTHON → CONTROL HERO</span>
+                </button>
+            </div>
+
+            <div class="python-execution-card">
+                <div class="execution-title-row">
+                    <div><span class="execution-icon">⚙</span><strong>Python → Game Execution</strong></div>
+                    <span id="executionState" class="execution-state">READY</span>
+                </div>
+                <div class="execution-flow">
+                    <div class="flow-step"><span>1</span><b>CODE</b><small>your Python</small></div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step"><span>2</span><b>EXECUTE</b><small>line by line</small></div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step"><span>3</span><b>ACTION</b><small>3D hero</small></div>
+                </div>
+                <div id="executionLine" class="execution-line-display">Waiting for your Python...</div>
+                <pre id="consoleOutput" class="python-console-mini">Terminal ready. Your Python actions will appear here.</pre>
+                <div id="executionLog" class="execution-log">
+                    <div class="execution-placeholder">Run your code to see exactly which line controls the hero.</div>
+                </div>
+                <div class="learning-connection" id="learningConnection">
+                    <span>🧠 WHAT YOUR CODE DID</span>
+                    <p id="learningExplanation">Your Python has not run yet. The game will explain the connection after execution.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3D Dynamic Battle Arena: Python actions are visualized here -->
+    <div id="arena3d-container"></div>
+
+    </div><!-- /.battle-workspace -->
+
+    <!-- Hints Drawer (Collapsible) -->
+    <div id="hintsDrawer" class="hints-drawer" style="display:none;">
+        <h4>💡 Python Hints</h4>
+        <ul>
+            {% for hint in hints %}<li>{{ hint }}</li>{% endfor %}
+            {% if not hints %}<li>Read the objective instructions carefully and test your logic!</li>{% endif %}
+        </ul>
+    </div>
+
+    <!-- Mission explanation remains below the arena -->
+    <div class="battle-main-grid battle-objective-grid">
+        <div class="quest-objective-card">
+            <div class="quest-section">
+                <h3>🧠 What You Are Learning</h3>
+                <p>{{ stage.story_intro }}</p>
+            </div>
+            <div class="quest-section objective-box">
+                <h3>🎯 Mission Objective</h3>
+                <p>{{ stage.objective | replace('\n', '<br>') | safe }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory Modal Popup -->
+    <div id="victoryModal" class="victory-modal" style="display:none;">
+        <div class="victory-card">
+            <div class="victory-icon">🎉</div>
+            <h2>VICTORY!</h2>
+            <h3 id="victoryTitle">{{ stage.monster_name }} was defeated!</h3>
+            <div class="victory-stars" id="victoryStars">★★★</div>
+            
+            <div class="victory-stats-grid">
+                <div class="v-stat">
+                    <span class="v-label">💥 Damage Dealt</span>
+                    <strong id="vDamage">100</strong>
+                </div>
+                <div class="v-stat">
+                    <span class="v-label">⭐ XP Earned</span>
+                    <strong id="vXp">+{{ stage.xp_reward }}</strong>
+                </div>
+                <div class="v-stat">
+                    <span class="v-label">🪙 Gold Coins</span>
+                    <strong id="vCoins">+{{ stage.coin_reward }}</strong>
+                </div>
+            </div>
+
+            <div id="levelUpBanner" style="display:none;" class="levelup-alert">
+                🌟 LEVEL UP! You reached a new power level!
+            </div>
+
+            <div class="victory-actions">
+                <a href="{{ url_for('adventure') }}" class="btn-secondary">🗺️ World Map</a>
+                <a id="nextStageBtn" href="{{ url_for('adventure') }}" class="btn-primary">Next Quest ➡️</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Spellbook Modal -->
+    <div id="spellbookModal" class="spellbook-modal" style="display:none;" onclick="if(event.target === this) closeSpellbookModal()">
+        <div class="spellbook-card">
+            <div class="spellbook-header">
+                <div class="spellbook-title-wrap">
+                    <span class="spellbook-icon">📖</span>
+                    <div>
+                        <h2>Python Quick Reference</h2>
+                        <p class="spellbook-subtitle">Useful syntax and patterns for solving the challenge</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close-spellbook" onclick="closeSpellbookModal()" title="Close Spellbook (Esc)">✕</button>
+            </div>
+
+            <div class="spellbook-tabs">
+                <button type="button" class="sb-tab-btn active" onclick="switchSpellTab('variables')">Variables & Math</button>
+                <button type="button" class="sb-tab-btn" onclick="switchSpellTab('strings')">Strings & F-Strings</button>
+                <button type="button" class="sb-tab-btn" onclick="switchSpellTab('logic')">Conditions & Logic</button>
+                <button type="button" class="sb-tab-btn" onclick="switchSpellTab('loops')">Loops & Ranges</button>
+                <button type="button" class="sb-tab-btn" onclick="switchSpellTab('collections')">Lists & Dicts</button>
+            </div>
+
+            <div class="spellbook-content">
+                <!-- Variables & Math -->
+                <div id="sb-pane-variables" class="sb-pane active">
+                    <div class="spell-recipe">
+                        <h4>🔢 Numbers & Operators</h4>
+                        <pre><code># Multiplication & Exponents
+total = planks * nails
+power = 2 ** 4      # 16
+
+# Division
+quotient = 10 / 2   # 5.0 (float)
+int_div  = 10 // 3  # 3 (integer division)
+mod      = 10 % 3   # 1 (remainder)</code></pre>
+                    </div>
+                    <div class="spell-recipe">
+                        <h4>🔄 Type Conversion</h4>
+                        <pre><code>num_int   = int("42")       # 42
+num_float = float("3.14")   # 3.14
+text      = str(100)        # "100"</code></pre>
+                    </div>
+                </div>
+
+                <!-- Strings & F-Strings -->
+                <div id="sb-pane-strings" class="sb-pane" style="display:none;">
+                    <div class="spell-recipe">
+                        <h4>✨ Formatted Strings (f-strings)</h4>
+                        <pre><code>name = "Arun"
+level = 5
+chant = f"Hero {name} is Level {level}"
+# Result: "Hero Arun is Level 5"</code></pre>
+                    </div>
+                    <div class="spell-recipe">
+                        <h4>✂️ String Manipulation</h4>
+                        <pre><code>text = "  python  ".strip()      # "python"
+upper = text.upper()            # "PYTHON"
+words = "fire,water".split(",") # ["fire", "water"]</code></pre>
+                    </div>
+                </div>
+
+                <!-- Conditions & Logic -->
+                <div id="sb-pane-logic" class="sb-pane" style="display:none;">
+                    <div class="spell-recipe">
+                        <h4>⚖️ If / Elif / Else</h4>
+                        <pre><code>if hero_hp > enemy_hp:
+    return 'Attack'
+elif hero_hp == enemy_hp:
+    return 'Defend'
+else:
+    return 'Heal'</code></pre>
+                    </div>
+                    <div class="spell-recipe">
+                        <h4>🛡️ Boolean Operators (and, or, not)</h4>
+                        <pre><code>can_open = has_key or (has_gem and knows_magic)
+is_valid = not is_dead and health > 0</code></pre>
+                    </div>
+                </div>
+
+                <!-- Loops & Ranges -->
+                <div id="sb-pane-loops" class="sb-pane" style="display:none;">
+                    <div class="spell-recipe">
+                        <h4>🌀 For Loop & range()</h4>
+                        <pre><code># Sum numbers 1 through steps inclusive:
+total = 0
+for i in range(1, steps + 1):
+    total += i
+return total
+
+# Or simply: return sum(range(1, steps + 1))</code></pre>
+                    </div>
+                    <div class="spell-recipe">
+                        <h4>🔍 Even Numbers Check (Modulo)</h4>
+                        <pre><code># Check if a number is even:
+if number % 2 == 0:
+    # Even!</code></pre>
+                    </div>
+                </div>
+
+                <!-- Lists & Dicts -->
+                <div id="sb-pane-collections" class="sb-pane" style="display:none;">
+                    <div class="spell-recipe">
+                        <h4>📜 Lists & Comprehensions</h4>
+                        <pre><code># Filter positive numbers:
+positives = [n for n in glitches if n >= 0]
+count = len(positives)
+total = sum(positives)</code></pre>
+                    </div>
+                    <div class="spell-recipe">
+                        <h4>🗺️ Dictionaries</h4>
+                        <pre><code>stats = {"attack": 20, "hp": 100}
+atk = stats["attack"]       # 20
+val = stats.get("mana", 0)  # default if missing</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="spellbook-footer">
+                <span>Tip: Press <kbd>Esc</kbd> anytime to close the Spellbook</span>
+                <button type="button" class="btn-primary" onclick="closeSpellbookModal()" style="width:auto;padding:8px 20px;">Got it, Back to Battle!</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="{{ url_for('static', filename='three.min.js') }}"></script>
+<script src="{{ url_for('static', filename='arena3d.js') }}"></script>
+<script>
+const STAGE_ID = {{ stage.id }};
+const STAGE_NUM = {{ stage.stage_number }};
+const CHAPTER_ID = {{ stage.chapter_id }};
+const IS_BOSS = {{ 'true' if stage.is_boss else 'false' }};
+const MONSTER_MAX_HP = {{ stage.monster_hp }};
+const STARTER_CODE = {{ stage.starter_code | tojson }};
+const SOLUTION_CODE = {{ (stage.solution_code or stage.starter_code) | tojson }};
+let isRunning = false;
+document.addEventListener('DOMContentLoaded', () => {
+    const badge = document.getElementById('pythonConceptBadge');
+    if (badge) badge.textContent = '🧠 ' + (PYTHON_CONCEPTS[STAGE_NUM] || 'Python → gameplay');
+});
+
+// ============ CHAPTER SCENE THEMES ============
+const CHAPTER_THEMES = {
+    1: { particles: ['🍃', '✨', '🍂'], color: '#22c55e', label: 'Whispering Woods' },
+    2: { particles: ['⚔️', '✨', '🔮'], color: '#f5c451', label: 'Crossroads' },
+    3: { particles: ['🌀', '✨', '💫'], color: '#a86cff', label: 'Labyrinth' },
+    4: { particles: ['💎', '✨', '🔷'], color: '#22d3ee', label: 'Caverns' },
+    5: { particles: ['🔥', '⚡', '💥'], color: '#ef4444', label: 'Citadel' }
+};
+
+// ============ AMBIENT SCENE PARTICLES ============
+function spawnSceneParticles() {
+    const box = document.getElementById('sceneParticles');
+    if (!box) return;
+    const theme = CHAPTER_THEMES[CHAPTER_ID] || CHAPTER_THEMES[1];
+    const count = IS_BOSS ? 22 : 14;
+    for (let i = 0; i < count; i++) {
+        const p = document.createElement('span');
+        p.className = 'scene-particle';
+        p.textContent = theme.particles[i % theme.particles.length];
+        p.style.left = (Math.random() * 100) + '%';
+        p.style.animationDuration = (6 + Math.random() * 10) + 's';
+        p.style.animationDelay = (Math.random() * 8) + 's';
+        p.style.fontSize = (14 + Math.random() * 22) + 'px';
+        p.style.opacity = (0.35 + Math.random() * 0.5);
+        box.appendChild(p);
+    }
+}
+
+// ============ FLOATING COMBAT TEXT ============
+function floatText(text, cls) {
+    const field = document.getElementById('combatField');
+    if (!field) return;
+    const t = document.createElement('div');
+    t.className = 'float-text ' + cls;
+    t.textContent = text;
+    t.style.left = (35 + Math.random() * 30) + '%';
+    field.appendChild(t);
+    setTimeout(() => t.remove(), 1300);
+}
+
+// ============ SCREEN SHAKE ============
+function screenShake(intensity) {
+    const main = document.querySelector('.battle-arena-layout');
+    if (!main) return;
+    main.classList.remove('screen-shake');
+    void main.offsetWidth;
+    main.style.setProperty('--shake-intensity', intensity + 'px');
+    main.classList.add('screen-shake');
+    setTimeout(() => main.classList.remove('screen-shake'), 600);
+}
+
+// ============ MONSTER DEFEAT BURST ============
+function burstParticles(container, chars) {
+    if (!container) return;
+    for (let i = 0; i < 18; i++) {
+        const p = document.createElement('span');
+        p.className = 'burst-particle';
+        p.textContent = chars[i % chars.length];
+        p.style.setProperty('--bx', (Math.random() * 220 - 110) + 'px');
+        p.style.setProperty('--by', (Math.random() * -160 - 20) + 'px');
+        p.style.animationDelay = (Math.random() * 0.15) + 's';
+        container.appendChild(p);
+        setTimeout(() => p.remove(), 1100);
+    }
+}
+
+// ============ FIGHT ANIMATIONS (hero strikes, monster strikes) ============
+function heroStrike(isCrit) {
+    const hero = document.getElementById('heroCombatant');
+    const projectile = document.getElementById('spellProjectile');
+    const monster = document.getElementById('monsterCombatant');
+    if (hero) {
+        hero.classList.add('hero-strike');
+        setTimeout(() => hero.classList.remove('hero-strike'), 750);
+    }
+    // Fire projectile at monster
+    if (projectile && monster) {
+        const stage = document.getElementById('combatField');
+        const sr = stage.getBoundingClientRect();
+        const hr = hero.getBoundingClientRect();
+        const mr = monster.getBoundingClientRect();
+        const startX = hr.left - sr.left + hr.width / 2;
+        const startY = hr.top - sr.top + hr.height * 0.3;
+        const endX = mr.left - sr.left + mr.width / 2;
+        const endY = mr.top - sr.top + mr.height * 0.35;
+        projectile.style.left = startX + 'px';
+        projectile.style.top = startY + 'px';
+        projectile.style.setProperty('--end-x', (endX - startX) + 'px');
+        projectile.style.setProperty('--end-y', (endY - startY) + 'px');
+        projectile.classList.remove('projectile-fly');
+        void projectile.offsetWidth;
+        projectile.classList.add('projectile-fly');
+        projectile.textContent = isCrit ? '🔥' : '💥';
+        setTimeout(() => projectile.classList.remove('projectile-fly'), 800);
+    }
+}
+
+function monsterStrike() {
+    const monster = document.getElementById('monsterCombatant');
+    if (monster) {
+        monster.classList.add('monster-strike');
+        setTimeout(() => monster.classList.remove('monster-strike'), 750);
+    }
+}
+
+// ============ ENTRANCE ANIMATIONS ============
+function playEntrances() {
+    const hero = document.getElementById('heroCombatant');
+    const monster = document.getElementById('monsterCombatant');
+    if (hero) hero.classList.add('enter-from-left');
+    if (monster) monster.classList.add('enter-from-right');
+    if (IS_BOSS) {
+        setTimeout(() => {
+            const field = document.getElementById('combatField');
+            if (field) field.classList.add('boss-intro');
+            screenShake(IS_BOSS && STAGE_NUM >= 15 ? 14 : 8);
+        }, 600);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    spawnSceneParticles();
+
+    // Initialize 3D Dynamic Battle Arena
+    if (typeof Arena3D !== 'undefined') {
+        Arena3D.init('arena3d-container', {
+            heroClass: {{ user.character_class | tojson }},
+            heroHp: {{ user.health }},
+            heroMaxHp: {{ user.max_hp }},
+            monsterHp: {{ stage.monster_hp }},
+            monsterMaxHp: {{ stage.monster_hp }},
+            monsterName: {{ stage.monster_name | tojson }},
+            isBoss: {{ 'true' if stage.is_boss else 'false' }},
+            chapterId: {{ stage.chapter_id }}
+        });
+    }
+});
+
+// 3D defeat never submits a victory by itself. Python execution owns the result.
+window.onMonster3DDefeated = function() {
+    if (typeof window.onPythonActionUpdate === 'function') {
+        window.onPythonActionUpdate({line: null, label: 'Monster defeated in 3D'}, 'complete');
+    }
+};
+
+// Enable TAB key in textarea editor
+document.getElementById('codeEditor').addEventListener('keydown', function(e) {
+    if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = this.selectionStart;
+        const end = this.selectionEnd;
+        this.value = this.value.substring(0, start) + "    " + this.value.substring(end);
+        this.selectionStart = this.selectionEnd = start + 4;
+    }
+});
+
+function toggleHints() {
+    const d = document.getElementById('hintsDrawer');
+    d.style.display = (d.style.display === 'none' ? 'block' : 'none');
+    if (typeof SoundEngine !== 'undefined') SoundEngine.playClick();
+}
+
+function resetCode() {
+    if (confirm('Reset code to original starter template?')) {
+        document.getElementById('codeEditor').value = STARTER_CODE;
+        if (typeof SoundEngine !== 'undefined') SoundEngine.playClick();
+    }
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+const PYTHON_CONCEPTS = {
+    1: 'Multiplication → game power',
+    2: 'f-strings → game message',
+    3: 'Type conversion → ability power',
+    4: 'if / elif / else → combat decision',
+    5: 'and / or → gate logic',
+    6: 'Boolean logic → elemental weapon',
+    7: 'for loop → repeated world actions',
+    8: 'List filtering → ability power',
+    9: 'while loop → repeated attacks',
+    10: 'List comprehension → inventory logic',
+    11: 'Dictionary → weapon selection',
+    12: 'Dictionary counting → ability power',
+    13: 'Parameters → spell strength',
+    14: 'Comparison + slicing → ability choice',
+    15: 'Algorithm → Final Code ability'
+};
+
+function highlightEditorLine(lineNumber) {
+    const editor = document.getElementById('codeEditor');
+    const line = Number(lineNumber);
+    if (!editor || !line || line < 1) return;
+    const lines = editor.value.split('\n');
+    const start = lines.slice(0, line - 1).reduce((n, x) => n + x.length + 1, 0);
+    const end = start + (lines[line - 1] || '').length;
+    try {
+        editor.focus({preventScroll: true});
+        editor.setSelectionRange(start, end);
+        const lineHeight = parseFloat(getComputedStyle(editor).lineHeight) || 22;
+        editor.scrollTop = Math.max(0, (line - 3) * lineHeight);
+    } catch (_) {}
+}
+
+function setExecutionState(state) {
+    const el = document.getElementById('executionState');
+    if (el) { el.textContent = state; el.className = 'execution-state ' + state.toLowerCase(); }
+}
+
+function resetExecutionPanel() {
+    const log = document.getElementById('executionLog');
+    const line = document.getElementById('executionLine');
+    const explanation = document.getElementById('learningExplanation');
+    if (log) log.innerHTML = '';
+    if (line) line.textContent = 'Waiting for your Python...';
+    if (explanation) explanation.textContent = 'The game will explain which Python line caused each action.';
+    setExecutionState('READY');
+}
+
+window.onPythonActionUpdate = function(action, status) {
+    const lineEl = document.getElementById('executionLine');
+    const log = document.getElementById('executionLog');
+    const explanation = document.getElementById('learningExplanation');
+    if (!log) return;
+    const line = action && action.line ? action.line : '—';
+    const label = action && (action.label || action.type) ? (action.label || action.type) : 'Game action';
+    if (lineEl) lineEl.textContent = (status === 'executing' ? '▶ ' : '✓ ') + `LINE ${line}: ${label}`;
+    setExecutionState(status === 'executing' ? 'EXECUTING' : 'COMPLETE');
+    if (status === 'executing') {
+        highlightEditorLine(line);
+        const row = document.createElement('div');
+        row.className = 'execution-log-row active';
+        row.innerHTML = `<span class="exec-line">LINE ${escapeHtml(line)}</span><span class="exec-action">${escapeHtml(label)}</span>`;
+        log.appendChild(row);
+        log.scrollTop = log.scrollHeight;
+        if (explanation) explanation.textContent = explainGameAction(action);
+    }
+};
+
+function explainGameAction(action) {
+    if (!action) return 'Your Python command created a game action.';
+    const t = action.type;
+    if (t === 'move') return `hero.move() converted your Python direction and distance into real 3D movement: the hero walks ${action.distance}m ${action.direction}.`;
+    if (t === 'attack') return `hero.attack() turned your Python command into a real attack using ${action.weapon}. The monster takes damage from the Python-generated action.`;
+    if (t === 'ability') return `hero.use_ability() turned your Python ability call into a special 3D power: ${action.ability}.`;
+    if (t === 'weapon') return `hero.use_weapon() tells the game which weapon your Python logic selected: ${action.weapon}.`;
+    if (t === 'defend') return `hero.defend() makes the hero raise the shield. Your Python branch selected defense.`;
+    if (t === 'environment') return `Your Python changed the game world: ${action.label || action.action}.`;
+    if (t === 'heal') return `hero.heal() converts a Python value into a real health recovery.`;
+    return 'Your Python command was converted into a controlled game action.';
+}
+
+async function castSpell() {
+    if (isRunning) return;
+    const code = document.getElementById('codeEditor').value.trim();
+    if (!code) {
+        alert('Write Python code first. Your code must control the hero.');
+        return;
+    }
+
+    isRunning = true;
+    resetExecutionPanel();
+    setExecutionState('EXECUTING');
+    const castBtn = document.getElementById('castBtn');
+    const castBtnText = document.getElementById('castBtnText');
+    const castBtnIcon = document.getElementById('castBtnIcon');
+    const consoleOutput = document.getElementById('consoleOutput');
+
+    castBtn.disabled = true;
+    castBtnIcon.textContent = '⏳';
+    castBtnText.textContent = 'EXECUTING PYTHON...';
+    consoleOutput.textContent = 'Running your Python and building the 3D action sequence...';
+
+    try {
+        const resp = await fetch(`/api/cast-spell/${STAGE_ID}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: code })
+        });
+        const data = await resp.json();
+
+        if (data.success) {
+            if (typeof SoundEngine !== 'undefined') {
+                data.is_crit ? SoundEngine.playLevelUp() : SoundEngine.playCorrect();
+            }
+            updateHeroHp(data.hero_hp, data.hero_max_hp);
+            const navCoins = document.getElementById('nav-hero-coins');
+            if (navCoins && data.coins_earned) {
+                navCoins.textContent = (parseInt(navCoins.textContent) || 0) + data.coins_earned;
+            }
+            consoleOutput.innerHTML = `<span style="color:#4ade80;">✓ PYTHON TESTS PASSED</span>\n${escapeHtml(data.stdout || 'Game actions generated successfully.')}`;
+            if (typeof Arena3D !== 'undefined' && Array.isArray(data.actions)) {
+                await Arena3D.executePythonActions(data.actions);
+            }
+            setExecutionState('COMPLETE');
+            setTimeout(() => showVictory(data), 500);
+        } else {
+            if (typeof SoundEngine !== 'undefined') SoundEngine.playWrong();
+            if (typeof Arena3D !== 'undefined' && data.monster_damage) {
+                Arena3D.damagePlayer(data.monster_damage);
+            }
+            updateHeroHp(data.hero_hp, data.hero_max_hp);
+            consoleOutput.innerHTML = `<span style="color:#ef4444;">❌ MISSION NOT COMPLETED</span>\n${escapeHtml(data.error || 'Fix your Python logic and try again.')}`;
+            setExecutionState('RETRY');
+            if (data.gameplay_required) {
+                const log = document.getElementById('executionLog');
+                if (log) log.innerHTML += `<div class="execution-log-row warning"><span class="exec-line">LEARNING</span><span class="exec-action">Your logic passed, but the Python did not create a combat action. Use hero.attack(...) or hero.use_ability(...).</span></div>`;
+            }
+            if (data.knocked_out) {
+                alert('You were knocked down! You have been revived with 15 HP.');
+            }
+        }
+    } catch (err) {
+        consoleOutput.textContent = '❌ Execution/network error: ' + err.message;
+        setExecutionState('ERROR');
+    } finally {
+        isRunning = false;
+        castBtn.disabled = false;
+        castBtnIcon.textContent = '▶';
+        castBtnText.textContent = 'RUN PYTHON → CONTROL HERO';
+    }
+}
+
+function updateHeroHp(hp, maxHp) {
+    const heroHpEl = document.getElementById('heroHp');
+    if (heroHpEl) heroHpEl.textContent = hp;
+    const heroFillEl = document.getElementById('heroHpFill');
+    if (heroFillEl) heroFillEl.style.width = Math.max(0, Math.min(100, Math.round(hp / maxHp * 100))) + '%';
+    const navHp = document.getElementById('nav-hero-hp');
+    if (navHp) navHp.textContent = hp;
+    if (typeof Arena3D !== 'undefined') {
+        const p = Arena3D.getPlayerState();
+        if (p) {
+            p.health = hp;
+            Arena3D.damagePlayer(0);
+        }
+    }
+}
+
+async function drinkPotion() {
+    try {
+        const resp = await fetch('/api/use-potion', { method: 'POST' });
+        const data = await resp.json();
+        if (data.success) {
+            updateHeroHp(data.hero_hp, data.hero_max_hp);
+            document.getElementById('potion-count').textContent = data.potions;
+            const navPotions = document.getElementById('nav-hero-potions');
+            if (navPotions) navPotions.textContent = data.potions;
+            if (typeof SoundEngine !== 'undefined') SoundEngine.playCoin();
+            alert(data.message);
+        } else {
+            alert(data.message);
+        }
+    } catch (err) {
+        alert('Could not use potion: ' + err.message);
+    }
+}
+
+function showVictory(data) {
+    document.getElementById('vDamage').textContent = data.damage_dealt + (data.is_crit ? " (CRIT!)" : "");
+    document.getElementById('vXp').textContent = '+' + data.xp_earned;
+    document.getElementById('vCoins').textContent = '+' + data.coins_earned;
+    
+    let starsStr = '';
+    for (let i = 0; i < 3; i++) starsStr += (i < data.stars ? '★' : '☆');
+    document.getElementById('victoryStars').textContent = starsStr;
+
+    if (data.leveled_up) {
+        document.getElementById('levelUpBanner').style.display = 'block';
+    }
+
+    if (data.next_stage_id) {
+        document.getElementById('nextStageBtn').href = `/battle/${data.next_stage_id}`;
+    } else {
+        document.getElementById('nextStageBtn').href = '/adventure';
+        document.getElementById('nextStageBtn').textContent = 'Quest Complete! 🎉';
+    }
+
+    document.getElementById('victoryModal').style.display = 'flex';
+    if (typeof SoundEngine !== 'undefined') SoundEngine.playAchievement();
+
+    // Confetti burst for boss kills
+    if (IS_BOSS) {
+        const modal = document.getElementById('victoryModal');
+        burstParticles(modal, ['🎉', '⭐', '✨', '🏆']);
+        if (STAGE_NUM >= 15) screenShake(16);
+    }
+}
+
+// ============ SPELLBOOK MODAL FUNCTIONS ============
+function openSpellbookModal() {
+    const modal = document.getElementById('spellbookModal');
+    if (modal) {
+        modal.style.display = 'flex';
+        if (typeof SoundEngine !== 'undefined') SoundEngine.playClick();
+    }
+}
+
+function closeSpellbookModal() {
+    const modal = document.getElementById('spellbookModal');
+    if (modal) {
+        modal.style.display = 'none';
+        if (typeof SoundEngine !== 'undefined') SoundEngine.playClick();
+    }
+}
+
+function switchSpellTab(tabName) {
+    document.querySelectorAll('.sb-tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.sb-pane').forEach(pane => pane.style.display = 'none');
+
+    const targetTab = Array.from(document.querySelectorAll('.sb-tab-btn')).find(btn => 
+        btn.getAttribute('onclick') && btn.getAttribute('onclick').includes(tabName)
+    );
+    if (targetTab) targetTab.classList.add('active');
+
+    const pane = document.getElementById('sb-pane-' + tabName);
+    if (pane) pane.style.display = 'flex';
+
+    if (typeof SoundEngine !== 'undefined') SoundEngine.playClick();
+}
+
+// Close modals with Escape key
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const sb = document.getElementById('spellbookModal');
+        if (sb && sb.style.display === 'flex') closeSpellbookModal();
+        const vic = document.getElementById('victoryModal');
+        if (vic && vic.style.display === 'flex') vic.style.display = 'none';
+    }
+});
+</script>
+{% endblock %}

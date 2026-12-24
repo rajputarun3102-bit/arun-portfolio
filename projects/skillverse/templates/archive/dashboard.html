@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}SkillVerse | Dashboard{% endblock %}
+{% block content %}
+<main class="game-container">
+    <aside class="sidebar">
+        <div class="player-card">
+            <div class="avatar">{{ user.avatar }}</div>
+            <h2>{{ user.username }}</h2>
+            <p>Level {{ user.level }} Adventurer</p>
+            <div class="xp-text">XP {{ user.xp }} / {{ xp_for_next }}</div>
+            <div class="xp-bar">
+                <div class="xp-progress" style="width:{{ xp_progress_pct }}%"></div>
+            </div>
+        </div>
+
+        <div class="stats-card">
+            <h3>⚔️ Player Stats</h3>
+            <div class="stat">
+                <span>❤️</span><span>Health</span><strong>{{ user.health }} / {{ user.max_hp }}</strong>
+            </div>
+            <div class="stat">
+                <span>⚡</span><span>Energy</span><strong>{{ user.energy }} / 100</strong>
+            </div>
+            <div class="stat">
+                <span>🪙</span><span>Coins</span><strong>{{ user.coins }}</strong>
+            </div>
+            <div class="stat">
+                <span>💎</span><span>Gems</span><strong>{{ user.gems }}</strong>
+            </div>
+        </div>
+
+        <div class="streak-card">
+            <h3>🔥 Daily Streak</h3>
+            <div class="streak-number">{{ user.streak }} Days</div>
+            <div class="streak-days">
+                {% for i in range(7) %}
+                    {% if i < user.streak %}●{% else %}○{% endif %}
+                {% endfor %}
+            </div>
+            <p>Keep learning every day!</p>
+        </div>
+
+        <div class="quest-card">
+            <h3>🎯 Today's Quests</h3>
+            <div class="quest">
+                <p>📖 Complete 2 Lessons</p>
+                <div class="quest-progress">{{ today_lessons }} / 2</div>
+                {% if today_lessons >= 2 %}<div class="quest-done">✅ Complete!</div>{% endif %}
+            </div>
+            <div class="quest">
+                <p>🧠 Complete 1 Quiz</p>
+                <div class="quest-progress">{{ today_quizzes }} / 1</div>
+                {% if today_quizzes >= 1 %}<div class="quest-done">✅ Complete!</div>{% endif %}
+            </div>
+            <div class="quest">
+                <p>⭐ Earn 200 XP</p>
+                <div class="quest-progress">{{ today_xp }} / 200</div>
+                {% if today_xp >= 200 %}<div class="quest-done">✅ Complete!</div>{% endif %}
+            </div>
+            {% if all_quests_done %}
+            <div style="background:rgba(74,222,128,0.15);border:1px solid #4ade80;border-radius:8px;padding:8px;text-align:center;color:#4ade80;font-size:13px;font-weight:bold;margin-top:10px;">
+                🎉 All Daily Quests Complete!
+            </div>
+            {% endif %}
+        </div>
+    </aside>
+
+    <section class="world">
+        <div class="world-title">
+            <h1>🌍 SkillVerse World</h1>
+            <p>Choose your next learning adventure</p>
+        </div>
+
+        <div class="map">
+            {% for item in skill_progress_data %}
+            <div class="location {% if item.percent == 100 %}completed{% endif %}" style="left:{{ 10 + (loop.index0 % 3) * 35 }}%;top:{{ 8 + (loop.index0 // 3) * 35 }}%">
+                <div class="location-icon">{{ item.skill.icon }}</div>
+                <h2>{{ item.skill.name }}</h2>
+                <p>{{ item.completed }}/{{ item.total }} lessons</p>
+                <div class="location-bar">
+                    <div style="width:{{ item.percent }}%"></div>
+                </div>
+                <a href="{{ url_for('skill_detail', slug=item.skill.slug) }}">
+                    <button onclick="SoundEngine.playClick()">
+                        {% if item.percent == 100 %}✅ Mastered{% else %}⚔️ ENTER{% endif %}
+                    </button>
+                </a>
+            </div>
+            {% endfor %}
+
+            {% for skill in skills %}
+            {% if skill.unlock_level > user.level %}
+            <div class="location locked" style="left:{{ 10 + ((loop.index0 + skill_progress_data|length) % 3) * 35 }}%;top:{{ 8 + ((loop.index0 + skill_progress_data|length) // 3) * 35 }}%">
+                <div class="location-icon">{{ skill.icon }}</div>
+                <h2>{{ skill.name }}</h2>
+                <p>🔒 Unlock at Level {{ skill.unlock_level }}</p>
+                <button disabled>🔒 LOCKED</button>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </section>
+
+    <aside class="right-panel">
+        {% if next_achievement %}
+        <div class="achievement">
+            <h2>🏆 Next Achievement</h2>
+            <div class="achievement-icon">{{ next_achievement.icon }}</div>
+            <h3>{{ next_achievement.name }}</h3>
+            <p>{{ next_achievement.description }}</p>
+            <div class="achievement-bar">
+                <div style="width:{{ achievement_progress }}%"></div>
+            </div>
+            <small>{{ achievement_progress }}% completed</small>
+        </div>
+        {% endif %}
+
+        <div class="activity">
+            <h2>📜 Recent Activity</h2>
+            {% for act in recent_activities %}
+            <p>{{ act.icon }} {{ act.action }}</p>
+            {% endfor %}
+            {% if not recent_activities %}
+            <p>No activity yet. Start learning!</p>
+            {% endif %}
+        </div>
+
+        <a href="{{ url_for('recommendations') }}"><button class="quest-button">🤖 Get Recommendations</button></a>
+        <a href="{{ url_for('leaderboard') }}"><button class="quest-button" style="background:#d4a017;">🏆 Leaderboard</button></a>
+    </aside>
+</main>
+
+<script>
+// Play sounds for dashboard events
+document.addEventListener('DOMContentLoaded', function() {
+    // Check for level-up flash message
+    {% with messages = get_flashed_messages() %}
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}
+        {% if 'level' in msg|lower or 'welcome back' in msg|lower %}
+        setTimeout(function() { SoundEngine.playLevelUp(); }, 500);
+        {% endif %}
+        {% if 'achievement' in msg|lower %}
+        setTimeout(function() { SoundEngine.playAchievement(); }, 500);
+        {% endif %}
+    {% endfor %}
+    {% endwith %}
+
+    // Play coin sound when hovering over coins
+    const coinEl = document.querySelector('.stat strong');
+    if (coinEl) {
+        document.querySelectorAll('.stat').forEach(stat => {
+            stat.addEventListener('mouseenter', function() {
+                SoundEngine.playCoin();
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

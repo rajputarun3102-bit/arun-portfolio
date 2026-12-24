@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}SkillVerse | Quiz Result{% endblock %}
+{% block content %}
+<main class="game-container" style="grid-template-columns:1fr;">
+    <section class="world" style="max-width:800px;margin:0 auto;width:100%;padding:20px;">
+        <div class="world-title">
+            <h1>{% if score >= 80 %}🎉 Excellent!{% elif score >= 50 %}👍 Good Job!{% else %}📚 Keep Trying!{% endif %}</h1>
+            <p>{{ quiz.title }} — Results</p>
+        </div>
+
+        <div class="result-card">
+            <div class="result-score">
+                <div class="score-circle {% if score >= 80 %}score-gold{% elif score >= 50 %}score-silver{% else %}score-bronze{% endif %}">
+                    {{ score }}%
+                </div>
+                <p>{{ correct }} / {{ total }} correct</p>
+            </div>
+
+            <div class="result-rewards">
+                <div class="reward">⭐ +{{ xp_earned }} XP</div>
+                <div class="reward">🪙 +{{ coins_earned }} Coins</div>
+            </div>
+        </div>
+
+        <h2 style="color:#f4c84a;margin:30px 0 15px;">📝 Review Answers</h2>
+        {% for q in questions %}
+        <div class="quiz-question review">
+            <h3>Question {{ loop.index }}: {{ q.question }}</h3>
+            <p class="correct-answer">✅ Correct: {{ q.options[q.correct] }}</p>
+            <p class="explanation">{{ q.explanation }}</p>
+        </div>
+        {% endfor %}
+
+        <div style="text-align:center;margin-top:30px;">
+            <a href="{{ url_for('quiz_page', quiz_id=quiz.id) }}"><button class="btn-primary">🔄 Retake Quiz</button></a>
+            <a href="{{ url_for('skill_detail', slug=skill.slug) }}"><button class="btn-small">← Back to {{ skill.name }}</button></a>
+        </div>
+    </section>
+</main>
+
+<script>
+// Play sound based on quiz score when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    // Small delay so the page renders first
+    setTimeout(function() {
+        SoundEngine.playQuizComplete({{ score }});
+    }, 500);
+
+    // Confetti effect for high scores
+    {% if score >= 80 %}
+    createConfetti();
+    {% endif %}
+});
+
+function createConfetti() {
+    const colors = ['#f5c451', '#a86cff', '#4ade80', '#ff6b6b', '#60a5fa'];
+    const container = document.querySelector('.result-card');
+
+    for (let i = 0; i < 40; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = Math.random() * 100 + '%';
+        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.animationDelay = Math.random() * 1 + 's';
+        confetti.style.animationDuration = (Math.random() * 1.5 + 1) + 's';
+        container.appendChild(confetti);
+    }
+
+    // Clean up confetti after animation
+    setTimeout(() => {
+        document.querySelectorAll('.confetti').forEach(c => c.remove());
+    }, 3000);
+}
+</script>
+{% endblock %}

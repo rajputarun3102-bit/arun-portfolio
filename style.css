@@ -11,3 +11,6 @@
 .gallery-grid img { display:block; width:100%; height:210px; object-fit:cover; transition:transform .25s ease; }
 .gallery-grid a:hover img { transform:scale(1.04); }
 @media (max-width:600px) { .gallery-grid { grid-template-columns:repeat(2,1fr); } .gallery-grid img { height:190px; } }
+
+/* Project repository links */
+.project-source{display:inline-flex;align-items:center;gap:.55rem;margin-top:20px;padding:10px 14px;border:1px solid #35515d;border-radius:8px;color:#6ee7ff;font-weight:700;font-size:.85rem;transition:background .2s,border-color .2s;min-height:42px}.project-source:hover,.project-source:focus-visible{background:#162c35;border-color:#6ee7ff;outline:none}.project-source:focus-visible{outline:2px solid #6ee7ff;outline-offset:3px}.project-source span{font-size:1rem}
